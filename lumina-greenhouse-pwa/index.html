@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>掌上花園 · 微光溫室</title>
+  <meta name="description" content="結合掌上小花園、情緒天氣罐與煩惱放流所的療癒系繪本 PWA 空間。" />
+
+  <!-- PWA Manifest & Theme Color -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta id="meta-theme-color" name="theme-color" content="#0D1824" />
+  <link rel="icon" type="image/png" href="./icons/favicon.png" />
+
+  <!-- iOS Safari Home Screen App Meta -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="微光溫室" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+
+  <!-- 100% Offline Local Stylesheet -->
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" data-atmosphere="day">
+    <!-- Full-Bleed Same-Composition Day & Night Conservatory Window -->
+    <div id="bg-day-layer" class="bg-layer" aria-hidden="true"></div>
+    <div id="bg-night-layer" class="bg-layer" aria-hidden="true"></div>
+    <div class="bg-scrim" aria-hidden="true"></div>
+
+    <!-- Ambient Sunlit Dust Motes / Fireflies Overlay -->
+    <canvas id="ambient-canvas" aria-hidden="true"></canvas>
+
+    <!-- Main Safe-Area Shell -->
+    <div class="app-shell">
+      <!-- Storybook Top Header -->
+      <header class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div class="flex items-center gap-3 min-w-0 px-3.5 py-2 rounded-full storybook-card">
+          <img src="./assets/ico_sprout.webp" alt="" class="w-8 h-8 object-contain shrink-0" />
+          <div class="min-w-0 pr-1">
+            <div class="flex items-center gap-2">
+              <h1 class="serif-title text-base sm-text-lg font-semibold truncate">掌上花園 · 微光溫室</h1>
+              <span id="atmosphere-badge" class="text-xs px-2 py-0.5 rounded-full font-medium"
+                    style="background: var(--amber-soft); color: var(--amber);">
+                白晝暖陽
+              </span>
+            </div>
+            <p id="greeting-line" class="text-xs truncate" style="color: var(--ink-muted);">
+              窗邊的陽光剛剛好，慢慢陪小植物長大吧
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Dew & Glimmer -->
+          <div class="cream-pill px-3.5 py-1.5 rounded-full text-xs font-medium inline-flex items-center gap-2.5"
+               title="封存心情、慢呼吸或完成小事可收集晨露；放流煩惱可化作微光">
+            <span class="inline-flex items-center gap-1" style="color: var(--dew);">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5C8 1.5 3.2 7.2 3.2 10.3a4.8 4.8 0 0 0 9.6 0C12.8 7.2 8 1.5 8 1.5Z"/></svg>
+              <span id="dew-count" class="tabular-nums font-semibold">3</span>
+              <span class="sm-inline opacity-80">晨露</span>
+            </span>
+            <span class="opacity-25">|</span>
+            <span class="inline-flex items-center gap-1" style="color: var(--amber);">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l1.7 4.6L14.3 7.3 9.7 9 8 13.6 6.3 9 1.7 7.3l4.6-1.7L8 1Z"/></svg>
+              <span id="glimmer-count" class="tabular-nums font-semibold">2</span>
+              <span class="sm-inline opacity-80">微光</span>
+            </span>
+          </div>
+
+          <!-- Day / Night Switcher -->
+          <button id="btn-atmosphere" type="button"
+                  class="cream-pill text-xs px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer"
+                  title="切換自動隨時間、白晝溫室或深夜星空">
+            <span id="atmo-icon" class="inline-flex items-center"></span>
+            <span id="atmo-label">自動</span>
+          </button>
+
+          <!-- Ambient Rain & Chimes -->
+          <button id="btn-sound" type="button"
+                  class="cream-pill text-xs px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer"
+                  title="切換靜音、柔光音效或輕柔雨聲">
+            <span id="sound-icon" class="inline-flex items-center"></span>
+            <span id="sound-label">靜音</span>
+          </button>
+
+          <!-- Install PWA Button (hidden automatically when already installed in standalone mode) -->
+          <button id="btn-install-pwa" type="button"
+                  class="cream-pill hidden text-xs px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer"
+                  title="將微光溫室加到手機主畫面">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v12M7 10l5 5 5-5M5 20h14"/>
+            </svg>
+            <span>安裝 App</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Three Sanctuary Room Tabs -->
+      <nav aria-label="溫室空間切換" class="mb-6">
+        <div class="flex items-center gap-2 p-1.5 rounded-full storybook-card overflow-x-auto no-scrollbar">
+          <button type="button" id="tab-garden" data-tab="garden" data-active="true"
+                  class="nav-pill flex-1 min-w-tab py-2 px-4 rounded-full border border-transparent text-xs sm-text-sm font-medium flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer">
+            <img src="./assets/ico_sprout.webp" alt="" class="w-5 h-5 object-contain" />
+            <span>掌上小花園</span>
+          </button>
+
+          <button type="button" id="tab-jar" data-tab="jar" data-active="false"
+                  class="nav-pill flex-1 min-w-tab py-2 px-4 rounded-full border border-transparent text-xs sm-text-sm font-medium flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer">
+            <img src="./assets/orb_2.webp" alt="" class="w-5 h-5 object-contain" />
+            <span>情緒天氣罐</span>
+          </button>
+
+          <button type="button" id="tab-release" data-tab="release" data-active="false"
+                  class="nav-pill flex-1 min-w-tab py-2 px-4 rounded-full border border-transparent text-xs sm-text-sm font-medium flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer">
+            <img src="./assets/flower_5.webp" alt="" class="w-5 h-5 object-contain" />
+            <span>煩惱放流與呼吸</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- ========================================================= -->
+      <!-- ROOM 1: POCKET TERRARIUM & LIVING KITTEN (掌上小花園)       -->
+      <!-- ========================================================= -->
+      <section id="panel-garden" class="panel-enter grid grid-cols-1 lg-grid-12 gap-6 items-start">
+        <div class="lg-col-7 flex flex-col items-center">
+          <!-- Stage Header -->
+          <div class="w-full storybook-card rounded-26 px-5 py-3.5 mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 id="plant-stage-name" class="serif-title text-base sm-text-lg font-semibold">雙葉幼苗</h2>
+                <span id="plant-level-tag" class="text-xs px-2.5 py-0.5 rounded-full font-medium"
+                      style="background: var(--sage-soft); color: var(--sage);">
+                  階段 2 / 6
+                </span>
+              </div>
+              <p id="plant-whisper" class="text-xs mt-0.5" style="color: var(--ink-muted);">
+                這裡沒有枯萎，只有等你回來時的慢生長。點一下小貓可以摸摸牠喔！
+              </p>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-xs tabular-nums" style="color: var(--ink-muted);">
+                成長滋養 <strong id="plant-xp-text" style="color: var(--ink-main);">4 / 7</strong>
+              </div>
+              <div class="w-28 h-2 rounded-full mt-1 overflow-hidden" style="background: var(--panel-soft);">
+                <div id="plant-xp-bar" class="h-full rounded-full transition-all duration-700"
+                     style="width: 45%; background: linear-gradient(90deg, var(--sage), var(--amber));"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Layered Retina-HD Terrarium Stage -->
+          <div id="terrarium-stage" class="terrarium-stage">
+            <div id="dome-unit" class="dome-unit">
+              <div class="dome-glow"></div>
+
+              <!-- Layer 1: Wooden Base -->
+              <img src="./assets/wood_base.webp" alt="木質底座"
+                   class="sprite-soft absolute left-1/2 -translate-x-1/2 h-auto"
+                   style="bottom: 16px; width: 284px; z-index: 2;" />
+
+              <!-- Layer 2: Mossy Grass & Pebbled Soil -->
+              <img src="./assets/soil_grass.webp" alt="草地土壤"
+                   class="sprite-soft absolute left-1/2 -translate-x-1/2 h-auto"
+                   style="bottom: 36px; width: 260px; z-index: 4;" />
+
+              <!-- Layer 3: User-Selected Garden Decorations -->
+              <div id="terrarium-decos" class="absolute inset-0" style="z-index: 15;"></div>
+
+              <!-- Layer 4: 6-Stage Plant -->
+              <div id="plant-center-wrap" class="absolute left-1/2 -translate-x-1/2" style="bottom: 74px; z-index: 14;">
+                <img id="spr-plant" src="./assets/plant_1.webp" alt="溫室小植物"
+                     class="sprite-soft plant-gentle block h-auto transition-all"
+                     style="width: 122px;" />
+              </div>
+
+              <!-- Layer 5: Water & Glimmer Particle FX -->
+              <div id="terrarium-fx" class="absolute inset-0 overflow-hidden" style="z-index: 20;"></div>
+
+              <!-- Layer 6: Crystal-Clear Glass Cloche (Day / Night Fairy Lights) -->
+              <img id="spr-cloche-day" src="./assets/cloche_day.webp" alt="透明玻璃罩"
+                   class="sprite-glass absolute left-1/2 -translate-x-1/2 h-auto"
+                   style="bottom: 50px; width: 274px; z-index: 22;" />
+              <img id="spr-cloche-night" src="./assets/cloche_night.webp" alt="暖光燈串玻璃罩"
+                   class="sprite-glass absolute left-1/2 -translate-x-1/2 h-auto opacity-0"
+                   style="bottom: 50px; width: 274px; z-index: 22;" />
+            </div>
+
+            <!-- Layer 7: Living Ginger Kitten -->
+            <button id="cat-actor-btn" type="button" class="cat-btn" title="點一下溫柔摸摸小貓">
+              <img id="spr-cat" src="./assets/cat_sleep_0.webp" alt="溫室橘白小貓"
+                   class="sprite-soft cat-breathe-gentle cat-sprite-img" />
+            </button>
+
+            <!-- Fairy-Lights Toggle Pill -->
+            <button id="btn-fairy-toggle" type="button"
+                    class="cream-pill absolute top-2 right-2 z-30 text-xs px-3 py-1 rounded-full inline-flex items-center gap-1.5 cursor-pointer"
+                    title="手動點亮或熄滅玻璃罩裡的暖光燈串">
+              <span id="fairy-dot" class="w-2 h-2 rounded-full" style="background: var(--amber);"></span>
+              <span id="fairy-label">燈串：自動</span>
+            </button>
+          </div>
+
+          <!-- Hand-Drawn Action Bar -->
+          <div class="w-full grid grid-cols-2 sm-grid-4 gap-2.5 mt-1">
+            <button id="btn-water-plant" type="button"
+                    class="cream-pill rounded-full py-2.5 px-3 flex items-center justify-center gap-2 text-xs sm-text-sm font-medium cursor-pointer">
+              <img src="./assets/ico_water.webp" alt="" class="w-6 h-6 object-contain shrink-0" />
+              <span>澆灌 (-1)</span>
+            </button>
+            <button id="btn-glimmer-plant" type="button"
+                    class="cream-pill rounded-full py-2.5 px-3 flex items-center justify-center gap-2 text-xs sm-text-sm font-medium cursor-pointer">
+              <img src="./assets/ico_glimmer.webp" alt="" class="w-6 h-6 object-contain shrink-0" />
+              <span>灑下微光 (-1)</span>
+            </button>
+            <button id="btn-pet-cat" type="button"
+                    class="cream-pill rounded-full py-2.5 px-3 flex items-center justify-center gap-2 text-xs sm-text-sm font-medium cursor-pointer">
+              <img src="./assets/ico_heart.webp" alt="" class="w-6 h-6 object-contain shrink-0" />
+              <span>摸摸小貓</span>
+            </button>
+            <button id="btn-cat-pose" type="button"
+                    class="cream-pill rounded-full py-2.5 px-3 flex items-center justify-center gap-2 text-xs sm-text-sm font-medium cursor-pointer">
+              <img src="./assets/ico_paw.webp" alt="" class="w-6 h-6 object-contain shrink-0" />
+              <span>陪牠玩耍</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Micro-Habits & Customizable Garden Decor -->
+        <div class="lg-col-5 storybook-card rounded-28 p-5">
+          <div class="flex items-center gap-1.5 p-1 rounded-full mb-4" style="background: var(--panel-soft);">
+            <button type="button" id="garden-sub-habits" data-active="true"
+                    class="nav-pill flex-1 py-1.5 px-3 rounded-full border border-transparent text-xs font-medium cursor-pointer">
+              今日溫柔小事 (+1 晨露)
+            </button>
+            <button type="button" id="garden-sub-decor" data-active="false"
+                    class="nav-pill flex-1 py-1.5 px-3 rounded-full border border-transparent text-xs font-medium cursor-pointer">
+              自由布置小花園
+            </button>
+          </div>
+
+          <div id="garden-habits-pane">
+            <p class="text-xs mb-3 leading-relaxed" style="color: var(--ink-muted);">
+              輕鬆挑幾件善待自己的小事就好，今天不想打勾也沒關係。
+            </p>
+            <ul id="habits-list" class="space-y-2 mb-4"></ul>
+            <form id="add-habit-form" class="flex items-center gap-2 pt-3 border-t" style="border-color: var(--border-soft);">
+              <input id="new-habit-input" type="text" maxlength="26"
+                     class="poetry-input flex-1 rounded-full px-3.5 py-2 text-xs sm-text-sm"
+                     placeholder="新增一件想對自己好的小事…" />
+              <button type="submit"
+                      class="btn-artisan text-xs sm-text-sm px-4 py-2 rounded-full font-medium shrink-0 cursor-pointer">
+                加入
+              </button>
+            </form>
+
+            <div class="mt-5 pt-4 border-t" style="border-color: var(--border-soft);">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-medium" style="color: var(--ink-muted);">草苗慢成長圖鑑（6 階段）</span>
+                <span id="garden-care-days" class="text-xs tabular-nums" style="color: var(--ink-subtle);">已照料 0 次</span>
+              </div>
+              <div id="stage-gallery" class="grid grid-cols-6 gap-1.5"></div>
+            </div>
+          </div>
+
+          <div id="garden-decor-pane" class="hidden">
+            <div class="flex items-center justify-between mb-3">
+              <p class="text-xs" style="color: var(--ink-muted);">點選小物擺進玻璃罩裡（最多選 4 件）</p>
+              <span id="decor-count" class="text-xs tabular-nums font-medium" style="color: var(--sage);">2 / 4</span>
+            </div>
+            <div id="decor-grid" class="grid grid-cols-3 sm-grid-4 gap-2"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- ROOM 2: MOOD WEATHER JAR (FLOATING CLOCHE + 8 HD PEARLS)    -->
+      <!-- ========================================================= -->
+      <section id="panel-jar" class="panel-enter hidden grid grid-cols-1 lg-grid-12 gap-6 items-start">
+        <div class="lg-col-6 storybook-card rounded-28 p-5 flex flex-col items-center">
+          <div class="w-full flex items-center justify-between mb-1">
+            <div>
+              <h2 class="serif-title text-base sm-text-lg font-semibold">窗邊的情緒天氣罐</h2>
+              <p class="text-xs mt-0.5" style="color: var(--ink-muted);">輕點玻璃罩裡的光珠，回顧當時的心境</p>
+            </div>
+            <button id="btn-shake-jar" type="button"
+                    class="cream-pill text-xs px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer">
+              <span>輕輕搖晃</span>
+            </button>
+          </div>
+
+          <div class="relative w-full max-w-jar aspect-jar my-1">
+            <canvas id="jar-canvas" class="w-full h-full block cursor-pointer" aria-label="高畫質情緒天氣玻璃罩"></canvas>
+          </div>
+
+          <div class="w-full mt-1 rounded-20 p-3.5 text-xs"
+               style="background: var(--panel-soft); border: 1px solid var(--border-soft);">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span id="memory-mood-tag" class="font-medium inline-flex items-center gap-2 text-13"></span>
+              <span id="memory-date" style="color: var(--ink-subtle);">輕點罐中光珠查看</span>
+            </div>
+            <p id="memory-note" class="leading-relaxed text-13" style="color: var(--ink-muted);">
+              每一種顏色與天氣都值得被溫柔收藏。
+            </p>
+          </div>
+        </div>
+
+        <div class="lg-col-6 space-y-5">
+          <div class="storybook-card rounded-28 p-5">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h2 class="serif-title text-base sm-text-lg font-semibold">封存一顆此刻的光珠</h2>
+                <p class="text-xs mt-0.5" style="color: var(--ink-muted);">從 8 顆水彩光珠裡，挑一顆最像今天心情的顏色</p>
+              </div>
+              <span class="text-xs px-2.5 py-1 rounded-full font-medium"
+                    style="background: var(--dew-soft); color: var(--dew);">
+                +1 晨露
+              </span>
+            </div>
+
+            <div id="mood-grid" class="grid grid-cols-2 sm-grid-4 gap-2 mb-4"></div>
+
+            <label for="mood-note-input" class="block text-xs mb-1.5" style="color: var(--ink-muted);">
+              想替這一刻留下一句短短的話嗎？（選填）
+            </label>
+            <textarea id="mood-note-input" rows="2" maxlength="100"
+                      class="poetry-input w-full rounded-18 px-3.5 py-2.5 text-sm resize-none"
+                      placeholder="例如：窗邊吹進很舒服的風、今天也好好吃飯了…"></textarea>
+
+            <div class="flex items-center justify-between mt-3 gap-3">
+              <span id="mood-char-count" class="text-xs tabular-nums" style="color: var(--ink-subtle);">0 / 100</span>
+              <button id="btn-drop-orb" type="button"
+                      class="btn-artisan text-sm font-medium px-5 py-2.5 rounded-full inline-flex items-center gap-2 cursor-pointer">
+                <span>放進天氣罐</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="storybook-card rounded-28 p-5">
+            <div class="flex items-center justify-between mb-2.5">
+              <h3 class="serif-title text-sm sm-text-base font-semibold">近期心情色帶</h3>
+              <span id="jar-total-count" class="text-xs tabular-nums" style="color: var(--ink-muted);">共 0 顆光珠</span>
+            </div>
+            <div id="palette-ribbon" class="w-full h-3.5 rounded-full overflow-hidden flex mb-3 p-0.5 gap-0.5"
+                 style="background: var(--panel-soft);"></div>
+            <div id="recent-moods-list" class="space-y-1.5 max-h-40 overflow-y-auto pr-1 no-scrollbar"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- ROOM 3: SILKY LOTUS BREATH & SLOW WORRY RELEASE LAKE        -->
+      <!-- ========================================================= -->
+      <section id="panel-release" class="panel-enter hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex p-1 rounded-full storybook-card">
+            <button type="button" id="subtab-breath" data-active="true"
+                    class="nav-pill text-xs sm-text-sm px-4 py-1.5 rounded-full border border-transparent font-medium cursor-pointer">
+              4-7-8 花瓣慢呼吸
+            </button>
+            <button type="button" id="subtab-ritual" data-active="false"
+                    class="nav-pill text-xs sm-text-sm px-4 py-1.5 rounded-full border border-transparent font-medium cursor-pointer">
+              心事放流湖畔
+            </button>
+          </div>
+
+          <div class="cream-pill text-xs px-3.5 py-1.5 rounded-full" style="color: var(--ink-muted);">
+            已輕輕放下 <strong id="released-count" class="tabular-nums font-semibold" style="color: var(--amber);">0</strong> 件心事 · 不留紀錄
+          </div>
+        </div>
+
+        <!-- Sub-view A: Silky Layered Watercolor Lotus 4-7-8 Breathing -->
+        <div id="view-breath" class="storybook-card rounded-30 p-6 sm-p-10 flex flex-col items-center text-center">
+          <div class="flex flex-wrap items-center justify-center gap-2.5 mb-5">
+            <button type="button" class="breath-preset cream-pill text-xs px-4 py-1.5 rounded-full cursor-pointer"
+                    data-preset="478" style="border-color: var(--sage); background: var(--sage-soft);">
+              4-7-8 助眠深呼吸
+            </button>
+            <button type="button" class="breath-preset cream-pill text-xs px-4 py-1.5 rounded-full cursor-pointer"
+                    data-preset="444">
+              4-4-4 柔和平衡呼吸
+            </button>
+          </div>
+
+          <div class="relative w-64 h-64 sm-w-72 sm-h-72 flex items-center justify-center my-2">
+            <div id="breath-halo-outer" class="absolute inset-0 flex items-center justify-center" style="transform: scale(0.76);">
+              <svg viewBox="0 0 240 240" class="w-full h-full lotus-ring-slow" opacity="0.62">
+                <g transform="translate(120,120)" fill="var(--sage-soft)" stroke="var(--sage)" stroke-opacity="0.32" stroke-width="1">
+                  <ellipse rx="28" ry="84" transform="rotate(0)" />
+                  <ellipse rx="28" ry="84" transform="rotate(30)" />
+                  <ellipse rx="28" ry="84" transform="rotate(60)" />
+                  <ellipse rx="28" ry="84" transform="rotate(90)" />
+                  <ellipse rx="28" ry="84" transform="rotate(120)" />
+                  <ellipse rx="28" ry="84" transform="rotate(150)" />
+                </g>
+              </svg>
+            </div>
+            <div id="breath-halo-mid" class="absolute inset-4 flex items-center justify-center" style="transform: scale(0.72);">
+              <svg viewBox="0 0 200 200" class="w-full h-full lotus-ring-rev" opacity="0.68">
+                <g transform="translate(100,100)" fill="var(--amber-soft)" stroke="var(--amber)" stroke-opacity="0.36" stroke-width="1">
+                  <ellipse rx="22" ry="64" transform="rotate(15)" />
+                  <ellipse rx="22" ry="64" transform="rotate(60)" />
+                  <ellipse rx="22" ry="64" transform="rotate(105)" />
+                  <ellipse rx="22" ry="64" transform="rotate(150)" />
+                </g>
+              </svg>
+            </div>
+            <div id="breath-core"
+                 class="relative z-10 rounded-full w-32 h-32 flex flex-col items-center justify-center"
+                 style="background: var(--panel-strong); border: 1.5px solid var(--border-strong); box-shadow: 0 12px 32px -10px rgba(0,0,0,0.18); transform: scale(0.92);">
+              <span id="breath-phase-label" class="serif-title text-base font-semibold">準備好了</span>
+              <span id="breath-countdown" class="text-xs mt-1 tabular-nums" style="color: var(--ink-muted);">點擊開始</span>
+            </div>
+          </div>
+
+          <p id="breath-guide-text" class="text-xs sm-text-sm max-w-md mt-4 mb-6 leading-relaxed" style="color: var(--ink-muted);">
+            隨著花瓣緩緩舒展吸氣、輕輕停留、再溫柔吐氣。每完成 1 輪完整呼吸，會凝結 1 滴晨露。
+          </p>
+
+          <div class="flex items-center gap-3">
+            <button id="btn-breath-toggle" type="button"
+                    class="btn-artisan text-sm font-medium px-7 py-2.5 rounded-full cursor-pointer">
+              開始花瓣呼吸
+            </button>
+            <span id="breath-cycles-badge" class="cream-pill text-xs px-3.5 py-2 rounded-full tabular-nums"
+                  style="color: var(--ink-muted);">
+              已完成 0 輪
+            </span>
+          </div>
+        </div>
+
+        <!-- Sub-view B: Slow Unhurried Worry Release Lake -->
+        <div id="view-ritual" class="hidden grid grid-cols-1 lg-grid-12 gap-5 items-stretch">
+          <div class="lg-col-5 storybook-card rounded-28 p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <h2 class="serif-title text-base sm-text-lg font-semibold">把心事寫在薄紙上</h2>
+                <span class="text-xs px-2.5 py-1 rounded-full font-medium"
+                      style="background: var(--amber-soft); color: var(--amber);">
+                  +1 微光
+                </span>
+              </div>
+              <p class="text-xs leading-relaxed mb-3.5" style="color: var(--ink-muted);">
+                心裡的煩躁、委屈或累，都可以交給這張小信箋。放流之後文字會緩緩飄遠消散，轉化為滋養溫室的微光。
+              </p>
+
+              <textarea id="worry-input" rows="4" maxlength="160"
+                        class="poetry-input w-full rounded-20 p-3.5 text-sm leading-relaxed resize-none mb-4"
+                        placeholder="在這裡寫下想放下的事……不用整理邏輯，也不會被存檔。"></textarea>
+
+              <p class="text-xs mb-2" style="color: var(--ink-muted);">選擇放流儀式</p>
+              <div class="grid grid-cols-3 gap-2 mb-5">
+                <button type="button" class="ritual-choice mood-tile rounded-18 py-2.5 px-2 text-center cursor-pointer"
+                        data-ritual="boat" data-selected="true" style="--tile-color: var(--dew);">
+                  <div class="text-xs font-medium">紙船放流</div>
+                </button>
+                <button type="button" class="ritual-choice mood-tile rounded-18 py-2.5 px-2 text-center cursor-pointer"
+                        data-ritual="stardust" data-selected="false" style="--tile-color: var(--amber);">
+                  <div class="text-xs font-medium">化作星塵</div>
+                </button>
+                <button type="button" class="ritual-choice mood-tile rounded-18 py-2.5 px-2 text-center cursor-pointer"
+                        data-ritual="lantern" data-selected="false" style="--tile-color: var(--rose);">
+                  <div class="text-xs font-medium">天燈升空</div>
+                </button>
+              </div>
+            </div>
+
+            <button id="btn-release-worry" type="button"
+                    class="btn-artisan w-full py-2.5 rounded-full text-sm font-medium cursor-pointer">
+              緩緩放流 →
+            </button>
+          </div>
+
+          <div class="lg-col-7 storybook-card rounded-28 p-4 flex flex-col relative overflow-hidden min-h-ritual">
+            <canvas id="ritual-canvas" class="w-full flex-1 rounded-22 block min-h-canvas" aria-label="煩惱放流湖畔"></canvas>
+            <div id="ritual-whisper"
+                 class="mt-3 text-center text-xs sm-text-sm py-2 px-4 rounded-full"
+                 style="background: var(--panel-soft); color: var(--ink-muted);">
+              不急著趕路，慢慢看著心事隨水波與微風飄向遠方。
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- iOS / Manual PWA Install Guide Sheet -->
+    <div id="install-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="install-modal-title">
+      <div class="storybook-card rounded-28 p-6 w-full max-w-md text-center">
+        <img src="./icons/icon-192.png" alt="微光溫室圖示" class="w-16 h-16 mx-auto mb-3 rounded-20 sprite-soft" style="width: 68px; height: 68px;" />
+        <h2 id="install-modal-title" class="serif-title text-lg font-semibold mb-2">把微光溫室放進手機桌面</h2>
+        <p class="text-xs leading-relaxed mb-4" style="color: var(--ink-muted);">
+          加入主畫面後，可以全螢幕開啟、離線也能隨時回來看看小植物和小貓：
+        </p>
+        <div class="text-left text-xs leading-relaxed rounded-20 p-4 mb-5 space-y-2"
+             style="background: var(--panel-soft); border: 1px solid var(--border-soft); color: var(--ink-main);">
+          <p><strong>iPhone（Safari）：</strong>點選下方工具列的「分享」圖示，往下滑選擇「加入主畫面」→ 點「新增」。</p>
+          <p><strong>Android（Chrome）：</strong>點選右上角選單（⋮）→ 選擇「安裝應用程式」或「加到主畫面」。</p>
+        </div>
+        <button id="btn-close-install-modal" type="button"
+                class="btn-artisan text-sm font-medium px-7 py-2.5 rounded-full cursor-pointer">
+          我知道了
+        </button>
+      </div>
+    </div>
+
+    <!-- Floating Whisper Toast -->
+    <div id="toast"
+         class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-2.5 rounded-full text-xs sm-text-sm font-medium whitespace-nowrap cream-pill">
+    </div>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

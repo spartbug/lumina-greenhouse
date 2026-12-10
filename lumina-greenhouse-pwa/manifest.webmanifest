@@ -1,0 +1,35 @@
+{
+  "id": "./",
+  "name": "掌上花園 · 微光溫室",
+  "short_name": "微光溫室",
+  "description": "結合掌上小花園、情緒天氣罐與煩惱放流所的療癒系繪本空間，支援離線使用。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#0D1824",
+  "theme_color": "#6E9465",
+  "lang": "zh-Hant",
+  "categories": ["lifestyle", "health", "wellness"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
